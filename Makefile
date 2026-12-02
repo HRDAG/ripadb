@@ -27,7 +27,7 @@ sync:
 	@git diff --quiet HEAD -- || \
 		echo "WARNING: uncommitted changes will not be deployed" >&2
 	@echo "==> Syncing $$(git rev-parse --abbrev-ref HEAD)@$$(git rev-parse --short HEAD) to $(REMOTE_HOST):$(REMOTE_DIR)..."
-	stage=$$(mktemp -d) && trap 'rm -rf "$$stage"' EXIT && \
+	stage=$$(mktemp -d) && chmod 755 "$$stage" && trap 'rm -rf "$$stage"' EXIT && \
 	git archive HEAD | tar -x -C "$$stage" && \
 	git rev-parse HEAD > "$$stage/REVISION" && \
 	(cd "$$stage/api" && uv run --project $(CURDIR) python -m src.build_articles) && \
