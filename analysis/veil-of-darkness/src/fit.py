@@ -3,7 +3,7 @@
 For each agency, comparison (minority group vs White drivers), and stop
 subset, fit
 
-    logit P(minority | stopped) = b * dark + ns(stop_minute, 6) + year + place
+    logit P(minority | stopped) = b * dark + ns(stop_minute, 5) + year + place
 
 on the inter-twilight sample, excluding violations only observable after
 dark (lighting equipment; see prep.py). Time-of-day spline absorbs clock-time
@@ -11,8 +11,13 @@ variation in who is on the road; `dark` is identified by the same clock
 time being light on some dates and dark on others. b < 0 (OR < 1) means
 minority drivers make up a smaller share of stops when race is harder to
 see, i.e. evidence of daytime disparate stopping. Statewide row (agency_ori
-"ALL"): DerSimonian-Laird random-effects summary of the agency estimates,
-with tau = between-agency SD of the log-OR.
+"ALL"): DerSimonian-Laird random-effects summary of the converged agency
+estimates, with tau = between-agency SD of the log-OR.
+
+Places and years where every stop has the same outcome are dropped before
+fitting: their fixed effect is infinite (separation) and they carry no
+information about `dark`. `n` and the shares describe the full sample;
+`n_fit` is the number of rows the model used.
 
 --definition picks whose race stands for the stop (research-note.md, sec. 3):
   current  person #1; in 2024 also vehicular and not flagged passenger
@@ -44,7 +49,7 @@ SUBSETS = {
     "moving": 1,
     "equipment": 2,
 }
-SPLINE_DF = 6
+SPLINE_DF = 5  # centered, so not collinear with the intercept
 MIN_STOPS = 500
 MIN_CELL = 30   # minimum minority stops in each of light and dark
 MIN_LEVEL = 50  # stops needed for a place to get its own FE
@@ -99,8 +104,21 @@ def lump(s, min_n, max_levels):
     return s.map_elements(lambda v: v if v in keep else "_other", return_dtype=pl.String)
 
 
+def drop_separated(df, factors):
+    """Drop factor levels with no outcome variation, until none remain."""
+    while True:
+        n = len(df)
+        for f in factors:
+            df = df.filter(pl.col("minority").n_unique().over(f) > 1)
+        if len(df) == n:
+            return df
+
+
 def fit_one(df, fe, cluster=False):
-    rhs = f"dark + cr(stop_minute, df={SPLINE_DF})"
+    df = drop_separated(df, ["data_year", fe])
+    if df["dark"].n_unique() < 2:
+        raise ValueError("no light/dark variation after dropping separated levels")
+    rhs = f"dark + cr(stop_minute, df={SPLINE_DF}, constraints='center')"
     if df["data_year"].n_unique() > 1:
         rhs += " + C(data_year)"
     if df[fe].n_unique() > 1:
@@ -119,6 +137,7 @@ def fit_one(df, fe, cluster=False):
             res = model.fit(disp=0, maxiter=200)
     b, se = res.params["dark"], res.bse["dark"]
     return {
+        "n_fit": len(df),
         "coef_dark": b, "se_dark": se, "or_dark": np.exp(b),
         "or_lo": np.exp(b - 1.96 * se), "or_hi": np.exp(b + 1.96 * se),
         "p_dark": res.pvalues["dark"], "converged": res.mle_retvals["converged"],
@@ -192,13 +211,15 @@ def main():
                 if row["min_cell"] >= MIN_CELL:
                     try:
                         row |= fit_one(g, "fe", cluster=args.definition in CLUSTERED)
-                        fitted.append(row)
-                    except (np.linalg.LinAlgError, ValueError) as e:  # separation, singular
+                        if row["converged"]:
+                            fitted.append(row)
+                    except (np.linalg.LinAlgError, ValueError) as e:  # singular, no variation
                         row["error"] = str(e)[:100]
                 rows.append(row)
             rows.append({"agency_ori": "ALL", "comparison": comp, "subset": subset,
                          **describe(d), **meta(fitted)})
-            print(f"{comp} / {subset}: {len(fitted)} agencies fitted")
+            print(f"{comp} / {subset}: {len(fitted)} agencies fitted, "
+                  f"{sum(r.get('converged') is False for r in rows if (r['comparison'], r['subset']) == (comp, subset))} not converged")
 
     out = (
         pl.DataFrame(rows, infer_schema_length=None)

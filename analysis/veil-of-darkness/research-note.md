@@ -226,11 +226,11 @@ Design choices that were not in the sketch:
 | definition | Black vs White | Hispanic vs White | Asian vs White |
 |---|---|---|---|
 | current | 0.952 [0.924, 0.981] | 0.930 [0.911, 0.951] | 1.027 |
-| a  | 0.953 | 0.932 | 1.030 |
-| b1 | 0.951 | 0.930 | 1.028 |
-| b2 | 0.951 | 0.936 | 1.033 |
-| d  | 0.947 | 0.934 | 1.029 |
-| *2024 only:* current / a / b1 / c | 0.930 / 0.930 / 0.935 / 0.909 | 0.940 / 0.944 / 0.949 / 0.951 | ~1.02 |
+| a | 0.953 | 0.930 | 1.030 |
+| b1 | 0.951 | 0.931 | 1.028 |
+| b2 | 0.952 | 0.935 | 1.033 |
+| d | 0.947 | 0.930 | 1.032 |
+| *2024 only:* current / a / b1 / c | 0.925 / 0.930 / 0.935 / 0.921 | 0.941 / 0.947 / 0.949 / 0.942 | ~1.02 |
 
 As expected, the statewide summary does not depend on the definition.
 
@@ -244,9 +244,9 @@ As expected, the statewide summary does not depend on the definition.
 
   | intensity | agency fits | median | share > 0.05 |
   |---|---:|---:|---:|
-  | < 5% | 263 | 0.017 | 13% |
-  | 5–10% | 106 | 0.029 | 26% |
-  | ≥ 10% | 28 | 0.042 | 46% |
+  | < 5% | 272 | 0.017 | 13% |
+  | 5–10% | 109 | 0.029 | 28% |
+  | ≥ 10% | 30 | 0.042 | 47% |
 
 - The largest shifts are in both directions, not a systematic
   attenuation. For Hispanic vs White:
@@ -283,6 +283,22 @@ As expected, the statewide summary does not depend on the definition.
   person > 1) should be reported with the (a)/(b1) range, not a single
   estimate.
 - `vod_by_agency.csv` (= `current`) remains primary.
+
+**Numerical fix (2026-12-01).** The original fits had two problems, and the
+statewide and intensity tables above now use the corrected ones:
+
+- **Singular spline.** `cr(stop_minute, df=6)` is collinear with the
+  intercept, so every design matrix was rank-deficient. Now a centered
+  spline with `df=5`, which spans the same model.
+- **Separation.** Places or years where every stop has the same outcome have
+  infinite fixed effects. Those rows are now dropped before fitting (`n_fit`
+  in the outputs); they carry no information about `dark`.
+
+In the primary spec, 124 of 720 fits had not converged. All 726 now do,
+including 6 that had failed outright. Estimates that existed before moved by
+less than 0.001 on the log-OR scale. The clustered SEs in (c) and (d) were
+materially wrong, usually too large: they changed by more than 1% in 393 of
+757 (d) fits and 89 of 193 (c) fits.
 
 ## 5. Next step: Board-style replication, clustered by stop
 
