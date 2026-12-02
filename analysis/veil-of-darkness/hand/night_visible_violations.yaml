@@ -1,0 +1,19 @@
+# Traffic violations an officer can (mostly) only observe after dark.
+# Stops for these are excluded from the veil-of-darkness sample: their
+# night-heavy timing would otherwise look like a race-by-darkness effect
+# whenever the violation's prevalence differs by race (e.g. older cars).
+#
+# Matched on the statute section of the CJIS offense code
+# (individual/cjis-offense-codes). Defined by statute, not by observed
+# dark share, so the exclusion doesn't depend on the outcome data.
+
+vehicle_code:
+  # Division 12, Chapter 2 "Lighting Equipment" (§24250 lamps during
+  # darkness through §25950s lamp colors). Includes stop lamps and turn
+  # signals, which are visible by day too; excluded with the rest to keep
+  # the rule statutory.
+  section_ranges:
+    - [24250, 25999]
+  # Bicycle lighting (lamp/reflectors required during darkness)
+  sections:
+    - "21201(D)"
