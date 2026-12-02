@@ -13,34 +13,30 @@ at `/ripa`.
 
 ## First-time setup
 
-The setup script handles creating the system user, cloning the repo, granting
-Postgres access, and installing the systemd service. SSH into the server and
-run:
+The server never talks to GitHub: code is pushed from the local machine with
+rsync (see Deploying). For a fresh server, create the code directory owned by
+your SSH user, sync the code, then run the setup script from the synced copy:
 
 ```bash
-sudo bash /path/to/setup-server.sh <repo-url>
+ssh hrdag0 'sudo install -d -o "$USER" /opt/ripadb'
+make sync
+ssh hrdag0 sudo bash /opt/ripadb/deploy/setup-server.sh
+make deploy
 ```
 
-Or copy it to the server first:
-
-```bash
-scp deploy/setup-server.sh hrdag0:/tmp/
-ssh hrdag0 sudo bash /tmp/setup-server.sh <repo-url>
-```
-
-This script:
+The setup script:
 
 1. Creates a `ripadb` system user (no login shell, home at `/var/lib/ripadb`)
-2. Clones the repo to `/opt/ripadb`
-3. Creates a `ripadb` Postgres role with read-only access to the database
-4. Writes `/etc/ripadb/env` with `DATABASE_URL` (readable only by `ripadb`)
-5. Installs `uv` for the `ripadb` user
-6. Installs and enables the systemd service
+2. Creates a `ripadb` Postgres role with read-only access to the database
+3. Writes `/etc/ripadb/env` with `DATABASE_URL` (readable only by `ripadb`)
+4. Installs `uv` for the `ripadb` user
+5. Symlinks the systemd unit into `/etc/systemd/system/` and enables it
 
 ### What the setup configures
 
 - **System user**: `ripadb` (no shell, home at `/var/lib/ripadb`)
-- **Code location**: `/opt/ripadb` (owned by `ripadb:ripadb`)
+- **Code location**: `/opt/ripadb` (owned by the deploying SSH user,
+  world-readable; the service only reads it)
 - **Database access**: Postgres role `ripadb` with SELECT-only grants via
   peer auth (the Unix user `ripadb` authenticates as Postgres role `ripadb`)
 - **Environment**: `/etc/ripadb/env` contains `DATABASE_URL=dbname=ripadb`
@@ -49,18 +45,27 @@ This script:
 
 ## Deploying
 
-From the local machine, run:
+From the local machine, on the branch you want to deploy (normally `main`):
 
 ```bash
-make deploy
+make deploy        # code + database
+make deploy-code   # code only (skips the pg_dump)
 ```
 
-This does three things:
+Steps (each is also its own target):
 
-1. `git pull` on `hrdag0` (as root, then chowns to `ripadb`)
-2. Streams `pg_dump` from local Postgres into `pg_restore` on `hrdag0` (no
-   intermediate file)
-3. Restarts the `ripadb-api` systemd service (`uv run` resolves deps on start)
+1. `make sync`: exports the committed `HEAD` with `git archive`, renders
+   the articles from it (`api/src/content/rendered/`), writes the commit
+   hash to `REVISION`, and mirrors it to `/opt/ripadb` with
+   `rsync --delete`. Uncommitted changes are not deployed. Server-only
+   files (`.venv/`, `uv.lock`) are left alone.
+2. `make deploy-db`: streams `pg_dump` from local Postgres into `pg_restore`
+   on `hrdag0` (no intermediate file)
+3. `make restart`: `systemctl daemon-reload` (picks up changes to the unit
+   file) and restarts `ripadb-api` (`uv run` resolves deps on start)
+
+Check what is deployed with `ssh hrdag0 cat /opt/ripadb/REVISION`. Preview a
+sync with `make sync RSYNC_FLAGS="--dry-run --itemize-changes"`.
 
 To override defaults:
 

@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # First-time server setup for ripadb API.
-# Run as root (or with sudo) on the remote server.
+# Run as root (or with sudo) on the remote server, after the code has been
+# synced to $INSTALL_DIR with `make sync` (see deploy/README.md).
 set -euo pipefail
 
-REPO_URL="${1:?Usage: $0 <git-repo-url>}"
 INSTALL_DIR=/opt/ripadb
 HOME_DIR=/var/lib/ripadb
 DB_NAME=ripadb
+
+if [ ! -f "$INSTALL_DIR/deploy/ripadb-api.service" ]; then
+    echo "ERROR: code not found in $INSTALL_DIR; run \`make sync\` locally first" >&2
+    exit 1
+fi
 
 echo "==> Creating ripadb system user..."
 if ! id ripadb &>/dev/null; then
@@ -17,15 +22,6 @@ else
     mkdir -p "$HOME_DIR"
     chown ripadb:ripadb "$HOME_DIR"
 fi
-
-echo "==> Cloning repo to $INSTALL_DIR..."
-if [ ! -d "$INSTALL_DIR/.git" ]; then
-    git clone "$REPO_URL" "$INSTALL_DIR"
-else
-    echo "    (already cloned, pulling latest)"
-    git -C "$INSTALL_DIR" pull
-fi
-chown -R ripadb:ripadb "$INSTALL_DIR"
 
 echo "==> Creating Postgres role and granting access..."
 if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='ripadb'" | grep -q 1; then
