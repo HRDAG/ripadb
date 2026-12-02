@@ -1,0 +1,48 @@
+# Published RIPA Board veil-of-darkness regression results, transcribed from
+# the "Regression Statistics for Veil of Darkness by Race/Ethnicity" tables:
+#   2019 data: 2021 report appendices, Table C.3, pp. 69-70
+#   2020 data: 2022 report appendices, Table D.3, pp. 94-96
+# Each entry is [coefficient, standard error, observations]: the change in
+# the probability that a stopped person is in the group (vs White) in
+# darkness. "ALL" = Overall, "MUNI" = Municipal (all agencies except CHP).
+# The "Other" column is omitted.
+
+2019:
+  ALL:       {asian: [0.002, 0.002, 218322], black: [-0.005, 0.002, 267228], hispanic: [-0.014, 0.002, 409109]}
+  MUNI:      {asian: [0.006, 0.004, 55468], black: [-0.015, 0.004, 93609], hispanic: [-0.010, 0.003, 133377]}
+  CA0349902: {asian: [0.001, 0.002, 162854], black: [-0.001, 0.002, 173619], hispanic: [-0.016, 0.002, 275732]}  # CHP
+  CA0100500: {asian: [0.017, 0.020, 2341], black: [0.039, 0.022, 2906], hispanic: [0.044, 0.015, 5957]}  # Fresno PD
+  CA0194100: {asian: [0.023, 0.029, 1480], black: [-0.029, 0.025, 2507], hispanic: [-0.032, 0.022, 3191]}  # Long Beach PD
+  CA0190000: {asian: [0.002, 0.012, 7129], black: [-0.012, 0.012, 9472], hispanic: [-0.016, 0.009, 16804]}  # Los Angeles Co SD
+  CA0194200: {asian: [0.003, 0.009, 15101], black: [-0.022, 0.005, 39865], hispanic: [-0.016, 0.004, 59920]}  # LAPD
+  CA0010900: {asian: [-0.058, 0.102, 291], black: [-0.033, 0.039, 1019], hispanic: [0.021, 0.056, 684]}  # Oakland PD
+  CA0300000: {asian: [0.005, 0.017, 2585], black: [-0.015, 0.014, 2516], hispanic: [-0.028, 0.022, 3622]}  # Orange Co SO
+  CA0330000: {asian: [0.013, 0.013, 2943], black: [-0.014, 0.018, 3533], hispanic: [-0.014, 0.017, 5760]}  # Riverside Co SO
+  CA0340000: {asian: [-0.019, 0.017, 2239], black: [-0.084, 0.020, 3860], hispanic: [-0.055, 0.021, 3266]}  # Sacramento Co SO
+  CA0340400: {asian: [0.033, 0.019, 2685], black: [-0.018, 0.014, 6044], hispanic: [-0.026, 0.018, 4473]}  # Sacramento PD
+  CA0360000: {asian: [0.009, 0.010, 5160], black: [-0.005, 0.015, 6668], hispanic: [0.017, 0.014, 9493]}  # San Bernardino Co SO
+  CA0370000: {asian: [-0.029, 0.017, 2534], black: [0.010, 0.019, 2666], hispanic: [0.008, 0.020, 4042]}  # San Diego Co SO
+  CA0371100: {asian: [0.029, 0.016, 4570], black: [0.005, 0.016, 5626], hispanic: [0.026, 0.015, 7742]}  # San Diego PD
+  CA0380100: {asian: [0.008, 0.018, 5284], black: [-0.006, 0.016, 5871], hispanic: [-0.034, 0.017, 5511]}  # San Francisco PD
+  CA0431300: {asian: [-0.033, 0.042, 1126], black: [-0.036, 0.044, 1056], hispanic: [-0.036, 0.022, 2912]}  # San Jose PD
+
+2020:
+  ALL:       {asian: [0.004, 0.002, 148276], black: [-0.021, 0.003, 191844], hispanic: [-0.023, 0.002, 297899]}
+  MUNI:      {asian: [0.008, 0.006, 33777], black: [-0.021, 0.005, 62715], hispanic: [-0.018, 0.004, 90553]}
+  CA0150200: {asian: [0.046, 0.060, 288], black: [-0.071, 0.118, 385], hispanic: [-0.080, 0.057, 679]}  # Bakersfield PD
+  CA0349902: {asian: [0.004, 0.003, 114499], black: [-0.021, 0.003, 129129], hispanic: [-0.026, 0.003, 207346]}  # CHP
+  CA0570100: {asian: [0.033, 0.104, 134], black: [-0.005, 0.102, 126], hispanic: [0.166, 0.079, 171]}  # Davis PD
+  CA0100500: {asian: [0.040, 0.037, 659], black: [0.006, 0.041, 927], hispanic: [-0.001, 0.018, 1903]}  # Fresno PD
+  CA0194100: {asian: [0.057, 0.055, 522], black: [-0.010, 0.042, 883], hispanic: [-0.016, 0.034, 1158]}  # Long Beach PD
+  CA0190000: {asian: [-0.005, 0.017, 3824], black: [-0.031, 0.022, 5185], hispanic: [-0.026, 0.012, 8796]}  # Los Angeles Co SD
+  CA0194200: {asian: [0.004, 0.013, 8787], black: [-0.016, 0.007, 27412], hispanic: [-0.020, 0.005, 43899]}  # LAPD
+  CA0010900: {asian: [-0.037, 0.123, 236], black: [-0.089, 0.055, 806], hispanic: [0.048, 0.071, 504]}  # Oakland PD
+  CA0300000: {asian: [0.006, 0.023, 2081], black: [-0.017, 0.012, 1947], hispanic: [-0.028, 0.028, 3039]}  # Orange Co SO
+  CA0330000: {asian: [0.012, 0.014, 2208], black: [0.006, 0.020, 2633], hispanic: [0.021, 0.018, 4504]}  # Riverside Co SO
+  CA0340000: {asian: [0.004, 0.020, 1544], black: [-0.082, 0.025, 2828], hispanic: [-0.048, 0.026, 2261]}  # Sacramento Co SD
+  CA0340400: {asian: [0.004, 0.025, 1966], black: [-0.046, 0.018, 5154], hispanic: [-0.030, 0.023, 3391]}  # Sacramento PD
+  CA0360000: {asian: [-0.000, 0.014, 3810], black: [0.000, 0.018, 4961], hispanic: [0.005, 0.018, 7424]}  # San Bernardino Co SO
+  CA0370000: {asian: [0.002, 0.022, 1606], black: [0.023, 0.027, 1673], hispanic: [-0.023, 0.028, 2822]}  # San Diego Co SO
+  CA0371100: {asian: [-0.014, 0.021, 3794], black: [-0.014, 0.020, 5075], hispanic: [-0.009, 0.019, 6555]}  # San Diego PD
+  CA0380100: {asian: [0.064, 0.024, 1770], black: [-0.029, 0.031, 2229], hispanic: [-0.048, 0.031, 2014]}  # San Francisco PD
+  CA0431300: {asian: [0.058, 0.073, 546], black: [0.022, 0.085, 485], hispanic: [-0.003, 0.036, 1417]}  # San Jose PD

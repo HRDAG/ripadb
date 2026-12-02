@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-from fit import meta
+from fit import meta, primary_universe
 
 INTENSITY_BREAKS = [0.05, 0.10]
 INTENSITY_LABELS = ["<5%", "5-10%", ">=10%"]
@@ -42,8 +42,9 @@ def load(paths):
 
 def intensity(persons_path):
     p = pl.read_parquet(persons_path, columns=[
-        "agency_ori", "data_year", "person_number", "reason_for_stop", "stop_night_visible"])
-    p = p.filter(pl.col("reason_for_stop") == 1, ~pl.col("stop_night_visible"))
+        "agency_ori", "data_year", "person_number", "reason_for_stop", "stop_night_visible",
+        "period", "place_level", "person1_traffic"])
+    p = primary_universe(p).filter(pl.col("reason_for_stop") == 1)
     out = []
     for years, d in [("all", p), ("2024", p.filter(pl.col("data_year") == 2024))]:
         out.append(d.group_by("agency_ori").agg(

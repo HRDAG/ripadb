@@ -6,17 +6,22 @@ One row per person stopped. fit.py chooses which persons (or a stop-level
 aggregate) stand in for "the driver" via --definition; see
 research-note.md for why that choice matters.
 
-Stop universe (shared by every definition, following Grogger & Ridgeway
-2006; Pierson et al. 2020):
-  - Person #1 has REASON_FOR_STOP = 1 (traffic violation). All persons in
-    those stops are kept, whatever their own reason. (Stops where only a
-    later person has a traffic reason are <0.2% and dropped.)
-  - Place-level stop locations only (match_method place/alias):
-    county-centroid sun times are too coarse for twilight comparisons.
-  - Inter-twilight window: stop clock time between the earliest and latest
-    civil dusk of the year at that location, so every clock time in the
-    window is light on some dates and dark on others.
-  - Twilight (sunset <= t < dusk) stops dropped as ambiguous.
+The output is the broad sample needed to replicate the RIPA Board's
+analysis (board.py), with flags that narrow it to the primary universe
+(`primary_universe` in fit.py, following Grogger & Ridgeway 2006; Pierson et
+al. 2020):
+  - Any person has REASON_FOR_STOP = 1 (traffic violation). All persons in
+    those stops are kept, whatever their own reason. `person1_traffic`:
+    person #1 does (primary; the rest are <0.2% of stops).
+  - Every resolved location. `place_level`: match_method place/alias
+    (primary); county-centroid sun times are coarse for twilight
+    comparisons.
+  - Inter-twilight windows: stop clock time between the earliest and latest
+    civil dusk (`period` evening; primary) or dawn (`period` morning) of the
+    year at that location, so every clock time in the window is light on
+    some dates and dark on others. `window_start` is the window's first
+    minute.
+  - Twilight (sunset <= t < dusk, dawn <= t < sunrise) dropped as ambiguous.
 
 Each person also gets their CJIS offense code's statute section and a
 `night_visible` flag (hand/night_visible_violations.yaml: lighting
@@ -50,7 +55,7 @@ def read_stops(path):
     df = pl.read_parquet(path, columns=[
         "DOJ_RECORD_ID", "PERSON_NUMBER", "AGENCY_NAME", "RAE_FULL", "REASON_FOR_STOP",
         "RFS_TRAFFIC_VIOLATION_TYPE", "RFS_TRAFFIC_VIOLATION_CODE",
-        "TOS_VEHICULAR", "PASSENGER_IN_VEHICLE",
+        "TOS_VEHICULAR", "PASSENGER_IN_VEHICLE", "CALL_FOR_SERVICE",
     ]).select(
         pl.col("DOJ_RECORD_ID").alias("doj_record_id"),
         pl.col("PERSON_NUMBER").cast(pl.Int16).alias("person_number"),
@@ -61,9 +66,11 @@ def read_stops(path):
         pl.col("RFS_TRAFFIC_VIOLATION_CODE").str.strip_chars_start("0").alias("offense_code"),
         pl.col("TOS_VEHICULAR").cast(pl.Int8).alias("tos_vehicular"),
         pl.col("PASSENGER_IN_VEHICLE").cast(pl.Int8).alias("passenger"),
+        pl.col("CALL_FOR_SERVICE").cast(pl.Int8).alias("call_for_service"),
     )
-    traffic = df.filter((pl.col("person_number") == 1) & (pl.col("reason_for_stop") == 1))
-    return df.join(traffic.select("doj_record_id"), on="doj_record_id", how="semi")
+    traffic = df.filter(pl.col("reason_for_stop") == 1).group_by("doj_record_id").agg(
+        (pl.col("person_number") == 1).any().alias("person1_traffic"))
+    return df.join(traffic, on="doj_record_id", how="inner")
 
 
 def main():
@@ -89,35 +96,44 @@ def main():
 
     sun = (
         pl.scan_parquet(args.sun)
-        .filter(pl.col("match_method").is_in(PLACE_METHODS))
+        .filter(pl.col("sun_geoid").is_not_null())
         .select(
             "doj_record_id", "data_year", "agency_ori", "sun_geoid", "date",
-            "stop_minute", "sunset_minute", "dusk_minute", "light",
+            "stop_minute", "dawn_minute", "sunset_minute", "dusk_minute", "light",
+            pl.col("match_method").is_in(PLACE_METHODS).alias("place_level"),
         )
         .collect()
     )
     window = sun.group_by("sun_geoid").agg(
-        pl.col("dusk_minute").min().alias("window_start"),
-        pl.col("dusk_minute").max().alias("window_end"),
+        pl.col("dusk_minute").min().alias("evening_start"),
+        pl.col("dusk_minute").max().alias("evening_end"),
+        pl.col("dawn_minute").min().alias("morning_start"),
+        pl.col("dawn_minute").max().alias("morning_end"),
     )
+    minute = pl.col("stop_minute")
+    evening = minute.is_between("evening_start", "evening_end")
+    morning = minute.is_between("morning_start", "morning_end")
 
     df = (
         persons.join(sun, on="doj_record_id", how="inner")
         .join(window, on="sun_geoid")
-        .filter(
-            pl.col("stop_minute").is_between(pl.col("window_start"), pl.col("window_end")),
-            pl.col("light") != "twilight",
+        .filter(evening | morning, pl.col("light") != "twilight")
+        .with_columns(
+            (pl.col("light") == "dark").alias("dark"),
+            pl.when(evening).then(pl.lit("evening")).otherwise(pl.lit("morning")).alias("period"),
+            pl.when(evening).then("evening_start").otherwise("morning_start").alias("window_start"),
         )
-        .with_columns((pl.col("light") == "dark").alias("dark"))
-        .drop("light")
+        .drop("light", "evening_start", "evening_end", "morning_start", "morning_end")
         .sort("doj_record_id", "person_number")
     )
     df.write_parquet(args.output)
 
     n_stops = df["doj_record_id"].n_unique()
-    print(f"{persons['doj_record_id'].n_unique():,} traffic stops; {n_stops:,} in inter-twilight window "
+    print(f"{persons['doj_record_id'].n_unique():,} traffic stops; {n_stops:,} in inter-twilight windows "
           f"(non-twilight), {len(df):,} persons")
     print(f"offense code unmatched: {df['statute_code'].is_null().mean():.1%} of persons")
+    print(df.group_by("period", "place_level", "person1_traffic").agg(
+        pl.col("doj_record_id").n_unique().alias("stops")).sort("stops", descending=True))
     print(df.group_by("data_year").agg(
         pl.col("doj_record_id").n_unique().alias("stops"), pl.len().alias("persons"),
         (pl.col("person_number") > 1).mean().alias("share_person_gt1"),

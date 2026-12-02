@@ -221,71 +221,67 @@ Design choices that were not in the sketch:
 - **Small shares:** multi-person stops are 3.8% of the sample, and
   mixed-race stops are 0.7%.
 
+*Numbers below were refreshed on 2026-12-02, when month fixed effects became
+part of every definition (sec. 5).*
+
 **Statewide (random-effects OR(dark), all traffic):**
 
 | definition | Black vs White | Hispanic vs White | Asian vs White |
 |---|---|---|---|
-| current | 0.952 [0.924, 0.981] | 0.930 [0.911, 0.951] | 1.027 |
-| a | 0.953 | 0.930 | 1.030 |
-| b1 | 0.951 | 0.931 | 1.028 |
-| b2 | 0.952 | 0.935 | 1.033 |
-| d | 0.947 | 0.930 | 1.032 |
-| *2024 only:* current / a / b1 / c | 0.925 / 0.930 / 0.935 / 0.921 | 0.941 / 0.947 / 0.949 / 0.942 | ~1.02 |
+| current | 0.954 [0.934, 0.975] | 0.923 [0.894, 0.953] | 1.001 |
+| a | 0.954 | 0.922 | 1.003 |
+| b1 | 0.952 | 0.923 | 1.000 |
+| b2 | 0.956 | 0.927 | 1.007 |
+| d | 0.957 | 0.913 | 1.004 |
+| *2024 only:* current / a / b1 / c | 0.958 / 0.957 / 0.956 / 0.962 | 0.963 / 0.967 / 0.968 / 0.964 | 0.949 / 0.988 / 0.960 / 0.994 |
 
-As expected, the statewide summary does not depend on the definition.
+The statewide summary does not depend on the definition. On 2024 alone, no
+all-traffic estimate is significant under any definition.
 
 **By passenger intensity:**
 
-- Within-stratum random-effects summaries also agree across definitions to
-  about ±0.02. The ≥10% stratum is small: 6 agencies for Black, 19–23 for
+- Within-stratum random-effects summaries agree across definitions to about
+  0.03. The ≥10% stratum is small: 6-7 agencies for Black, 20-23 for
   Hispanic.
-- The per-agency spread does grow with intensity. For |log OR(d) − log
-  OR(a)| on all-traffic fits:
+- Per-agency spread is larger in agencies that record more passengers. For
+  |log OR(d) − log OR(a)| on all-traffic fits:
 
   | intensity | agency fits | median | share > 0.05 |
   |---|---:|---:|---:|
-  | < 5% | 272 | 0.017 | 13% |
-  | 5–10% | 109 | 0.029 | 28% |
-  | ≥ 10% | 30 | 0.042 | 47% |
+  | < 5% | 272 | 0.022 | 25% |
+  | 5–10% | 109 | 0.049 | 50% |
+  | ≥ 10% | 30 | 0.031 | 37% |
 
-- The largest shifts are in both directions, not a systematic
-  attenuation. For Hispanic vs White:
-  - Turlock PD, 22% person > 1: 0.87 → 1.00, so pooling passengers erases
-    the effect.
-  - Hollister PD: 1.33 → 1.06.
-  - South Gate PD: 0.88 → 0.71.
-  - Delano PD: 0.64 → 0.79.
-
-  So the Board's approach (d) mostly adds per-agency noise, but it can
-  flip individual agency conclusions.
+- The largest shifts go in both directions. For Hispanic vs White, (a) → (d):
+  Delano PD 0.84 → 1.27, Hollister PD 1.36 → 0.96, Redlands PD 0.59 → 0.78,
+  San Benito Co SO 0.73 → 0.56. So the Board's approach (d) mostly adds
+  per-agency noise, but it can flip individual agency conclusions.
 - Definitions also change which agencies pass the `MIN_STOPS`/`MIN_CELL`
-  thresholds. Shasta Co SO, Redlands PD and others enter only under (d).
+  thresholds.
 
 **2024 validation (c ≈ truth):**
 
 - `current` (a ∩ c) tracks (c) more closely than (a) alone. Per-agency
-  median |Δ log OR| is 0.012 for `current` and 0.026 for (a); 90th
-  percentiles are 0.037 and 0.072.
+  median |Δ log OR| is 0.015 for `current` and 0.036 for (a); 90th
+  percentiles are 0.067 and 0.120.
 - So the passenger flag adds information beyond person #1, and keeping
-  `current` as the primary spec is justified.
-- For 2018–2023, where (a) is the only option, expect per-agency error of
-  roughly ±0.03 on the log-OR scale (±0.07 at the 90th percentile). That
-  is negligible next to most agency SEs.
-- One outlier: Downey PD Hispanic, a 1.71 → 2.53 gap between (c) and (a).
-  It needs a look; ORs above 2 are implausible on their face.
+  `current` as the primary driver definition is justified.
+- For 2018–2023, (a) is the only option, so expect per-agency error of that
+  order. It is small next to most agency SEs (median about 0.3).
+- Implausible agency ORs need a look before use: Downey PD Hispanic (2024:
+  1.7–2.4 by definition) and South Gate PD Hispanic (about 4.5, all years).
 
 **Conclusion:**
 
-- The statewide VoD finding (Black ≈ 0.95, Hispanic ≈ 0.93) holds under
-  every driver definition, including the Board's all-person-stops
-  approach.
+- The statewide VoD finding (Black ≈ 0.95, Hispanic ≈ 0.92) holds under
+  every driver definition, including the Board's all-person-stops approach.
 - Agency-level results in high-passenger agencies (≥ 5% of rows with
   person > 1) should be reported with the (a)/(b1) range, not a single
   estimate.
 - `vod_by_agency.csv` (= `current`) remains primary.
 
-**Numerical fix (2026-12-01).** The original fits had two problems, and the
-statewide and intensity tables above now use the corrected ones:
+**Numerical fix (2026-12-01).** The original fits had two problems, now
+corrected. The counts below compare fits before month effects were added:
 
 - **Singular spline.** `cr(stop_minute, df=6)` is collinear with the
   intercept, so every design matrix was rank-deficient. Now a centered
@@ -300,43 +296,94 @@ less than 0.001 on the log-OR scale. The clustered SEs in (c) and (d) were
 materially wrong, usually too large: they changed by more than 1% in 393 of
 757 (d) fits and 89 of 193 (c) fits.
 
-## 5. Next step: Board-style replication, clustered by stop
+## 5. Board-style replication (2026-12-01)
 
-Definition (d) already fits all traffic person-stops with SEs clustered by
-`DOJ_RECORD_ID`. That is the Board's unit of analysis with the
-pseudo-replication fixed. But (d) inherits our sample restrictions, so it
-isolates only the unit-of-analysis choice. A fuller replication, (e), would
-relax those restrictions toward the Board's sample, then compare against
-(d) and `current`:
+### What the Board actually did
 
-- **Universe:** every person with `REASON_FOR_STOP = 1`, whether or not
-  person #1 is a traffic stop. This adds the <0.2% of stops where only a
-  later person is.
-- **Lighting violations kept.** The Board did not exclude them. Fit with
-  and without, to separate this from the passenger effect.
-- **Location precision:** the Board did not restrict to place-level
-  locations. Optionally add county-centroid stops (`match_method` county/
-  fallback) as a further variant. Expect attenuation, from noisier sun
-  times rather than from passengers.
-- **Model:** keep our per-agency logit + random-effects meta, so that only
-  the sample changes. Check the Board's specification (2020–2022
-  reports/appendices: time controls, fixed effects, officer clustering)
-  before claiming exact replication. Its SEs cluster by officer, which
-  the statewide data does not identify, so stop clustering is the closest
-  available.
-- **Clustering alternatives:** statsmodels cluster-robust SEs (current
-  `fit_one(..., cluster=True)`). As a check, try a GEE with an
-  exchangeable working correlation within stop
-  (`smf.gee(..., groups=doj_record_id, family=Binomial())`). With ~1.05
-  persons per stop the two should agree. Both tell us whether clustering
-  matters, versus point estimates moving because passengers are
-  post-stop selected.
+Sources: 2021 appendices B.3/C.3 (2019 data) and 2022 appendices C.3/D.3
+(2020 data). Beyond the unit of analysis, the Board's model differs from ours:
 
-Implementation:
-- In `prep.py`, change the universe filter to "any person has
-  `REASON_FOR_STOP = 1`." Keep a `person1_traffic` flag so the existing
-  definitions can reproduce the current universe.
-- Optionally pass `match_method` through.
-- In `fit.py`, add `e` (and `e_lit`, keeping lighting violations) to
-  `DEFINITIONS` and `CLUSTERED`.
-- In `Makefile`, add `e` to `DEFS`. `compare.py` needs no changes.
+- linear probability model, pooled and per agency, not a logit;
+- morning **and** evening inter-twilight windows;
+- stops made in response to a call for service excluded;
+- fixed effects for 15-minute bins, day of week, **month** and officer;
+- SEs clustered by officer;
+- geocoded stop addresses. Lighting violations are kept.
+
+The public data has no officer IDs or addresses, so an exact replication is
+not possible. `src/board.py` uses agency fixed effects, stop-clustered SEs
+and city/county centroids instead. Published numbers are in
+`hand/board_vod_published.yaml`; output is `board_replication.csv`.
+
+### Does it reproduce?
+
+- **Sample: yes.** Across agency fits, our n is 0.99-1.04 times the published
+  n (median 1.01).
+- **Municipal agencies pooled: close** for Black and Hispanic. Percentage
+  points, ours / published:
+
+  | data | Black | Hispanic |
+  |---|---|---|
+  | 2019 | -1.0 / -1.5 | -1.3 / -1.0 |
+  | 2020 | -2.0 / -2.1 | -1.7 / -1.8 |
+
+- **CHP, and so the overall figure: no.** CHP Hispanic is +0.6 / -1.6 (2019)
+  and -0.3 / -2.6 (2020); CHP Black 2020 is -0.7 / -2.1. Missing officer
+  effects and coarse CHP locations are candidate reasons. We can't separate
+  them with public data.
+- **Month effects are a puzzle.** With calendar-month fixed effects our SEs
+  are about 1.5 times the published ones. Without them (`no_month`) the ratio
+  is 0.95, and the per-agency coefficients agree better (correlation 0.61 vs
+  0.37). That suggests the published models may not have absorbed month the
+  way the text describes, but officer effects could also contribute, so it
+  is not established.
+
+### Relaxing our sample toward the Board's
+
+Our per-agency logit and random-effects summary, evening window, with month
+effects. OR(dark):
+
+| definition | Black, all | Hispanic, all | Black, equipment | Hispanic, equipment |
+|---|---|---|---|---|
+| d | 0.957 | 0.913 | 0.974 | 0.929 |
+| e (any person a traffic stop) | 0.957 | 0.913 | 0.974 | 0.929 |
+| e_lit (+ lighting violations) | 0.932 | 0.918 | 0.840 | 0.864 |
+| e_loc (+ county locations) | 0.931 | 0.917 | 0.841 | 0.851 |
+
+- The universe change and county locations barely matter to the summary.
+- **Lighting violations matter for equipment stops.** Keeping them makes the
+  apparent disparity much larger. On the same agencies, e -> e_lit moves
+  Black from 0.974 to 0.841 and Hispanic from 0.929 to 0.868. This supports
+  the exclusion in our primary spec.
+
+### Month effects are now in the primary model (decided 2026-12-02)
+
+Darkness at a given clock time is mostly a winter condition, so without a
+season control `dark` also picks up seasonal change in who is stopped. Every
+definition now includes month-of-year fixed effects. `current_no_month` is
+the earlier model, kept as a check:
+
+| | Black | Hispanic | Asian |
+|---|---|---|---|
+| all traffic, **current** | 0.954 [0.934, 0.975] | 0.923 [0.894, 0.953] | 1.001 [0.949, 1.056] |
+| all traffic, no month | 0.952 [0.924, 0.981] | 0.930 [0.911, 0.951] | 1.027 [0.992, 1.063] |
+| moving, **current** | 0.956 [0.929, 0.983] | 0.963 [0.924, 1.005] | 0.973 [0.906, 1.045] |
+| moving, no month | 0.995 [0.955, 1.036] | 0.965 [0.937, 0.994] | 1.027 [0.985, 1.070] |
+| equipment, **current** | 0.967 [0.910, 1.027] | 0.930 [0.889, 0.973] | 0.951 [0.858, 1.055] |
+| equipment, no month | 0.941 [0.880, 1.006] | 0.894 [0.861, 0.928] | 1.040 [0.945, 1.145] |
+
+- **Statewide all-traffic results hold** either way.
+- **No moving vs equipment contrast.** The two are similar within each
+  group, so don't claim the effect is concentrated in equipment stops.
+- **Agency results are less certain.** Median SEs are about 70% larger than
+  without month. Agencies significantly below / above 1 (all traffic) are
+  4 / 1 of 105 for Black and 14 / 3 of 219 for Hispanic. Chance alone would
+  give about 3 and 5 on each side, so the Black agency list is barely
+  distinguishable from noise.
+  - Significant among large agencies: Sacramento Co SO (Black 0.84, Hispanic
+    0.78), Sacramento PD (0.86, 0.86), LAPD (0.94, 0.88).
+  - No longer significant: Fresno PD Black (1.18 -> 0.93), Riverside PD and
+    San Bernardino PD Black, Orange Co SO Hispanic (0.83 -> 0.87,
+    borderline), CHP Black (0.98 -> 0.97) and Hispanic (0.98 -> 1.02).
+  - Most other significant agencies have under 2,000 stops and extreme ORs;
+    don't rank on them.

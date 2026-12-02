@@ -3,18 +3,21 @@
 For each agency, comparison (minority group vs White drivers), and stop
 subset, fit
 
-    logit P(minority | stopped) = b * dark + ns(stop_minute, 5) + year + place
+    logit P(minority | stopped) = b * dark + ns(stop_minute, 5)
+                                  + year + month + place
 
 on the inter-twilight sample, excluding violations only observable after
 dark (lighting equipment; see prep.py). Time-of-day spline absorbs clock-time
 variation in who is on the road; `dark` is identified by the same clock
-time being light on some dates and dark on others. b < 0 (OR < 1) means
+time being light on some dates and dark on others. Month-of-year effects
+absorb seasonal variation, since darkness at a given clock time is mostly a
+winter condition. b < 0 (OR < 1) means
 minority drivers make up a smaller share of stops when race is harder to
 see, i.e. evidence of daytime disparate stopping. Statewide row (agency_ori
 "ALL"): DerSimonian-Laird random-effects summary of the converged agency
 estimates, with tau = between-agency SD of the log-OR.
 
-Places and years where every stop has the same outcome are dropped before
+Places, years and months where every stop has the same outcome are dropped before
 fitting: their fixed effect is infinite (separation) and they carry no
 information about `dark`. `n` and the shares describe the full sample;
 `n_fit` is the number of rows the model used.
@@ -22,6 +25,7 @@ information about `dark`. `n` and the shares describe the full sample;
 --definition picks whose race stands for the stop (research-note.md, sec. 3):
   current  person #1; in 2024 also vehicular and not flagged passenger
            (primary spec)
+  current_no_month  current without the month effects (season check)
   a        person #1, no passenger filter (only driver proxy in all years)
   b1       stop-level: one row per stop, race shared by all persons;
            mixed-race stops dropped
@@ -30,8 +34,13 @@ information about `dark`. `n` and the shares describe the full sample;
            stops count as White)
   c        every vehicular, non-passenger traffic person (2024 only)
   d        every traffic person-stop, as in the Board reports
-Definitions with several rows per stop (c, d) cluster SEs by stop. All
-share prep.py's stop universe and the stop-level lighting exclusion.
+  e        d, plus stops where only a later person has a traffic reason
+  e_lit    e, keeping stops with lighting violations
+  e_loc    e_lit, plus stops located only to a county
+Definitions with several rows per stop (c, d, e*) cluster SEs by stop. All
+but e* share the primary stop universe (primary_universe) and the stop-level
+lighting exclusion; e* relax those toward the Board's sample (board.py
+replicates the Board's own model).
 """
 
 import argparse
@@ -54,15 +63,36 @@ MIN_STOPS = 500
 MIN_CELL = 30   # minimum minority stops in each of light and dark
 MIN_LEVEL = 50  # stops needed for a place to get its own FE
 MAX_LEVELS = 30  # cap on place FEs (CHP, sheriffs span hundreds of places)
-DEFINITIONS = ["current", "a", "b1", "b2", "c", "d"]
-CLUSTERED = {"c", "d"}
+DEFINITIONS = ["current", "current_no_month", "a", "b1", "b2", "c", "d", "e", "e_lit", "e_loc"]
+CLUSTERED = {"c", "d", "e", "e_lit", "e_loc"}
+NO_MONTH = {"current_no_month"}
 RACE_FLAGS = {code: f"any_{code}" for code in [*COMPARISONS.values(), WHITE]}
+
+
+def primary_universe(persons):
+    """Evening window, place-level location, person #1 a traffic stop, no
+    lighting violation."""
+    return persons.filter(
+        pl.col("period") == "evening", pl.col("place_level"),
+        pl.col("person1_traffic"), ~pl.col("stop_night_visible"),
+    )
+
+
+def stop_universe(persons, definition):
+    if not definition.startswith("e"):
+        return primary_universe(persons)
+    df = persons.filter(pl.col("period") == "evening")
+    if definition != "e_loc":
+        df = df.filter(pl.col("place_level"))
+    if definition == "e":
+        df = df.filter(~pl.col("stop_night_visible"))
+    return df
 
 
 def analysis_frame(persons, definition):
     """Rows for one definition: persons, or stops for b1/b2."""
     traffic = pl.col("reason_for_stop") == 1
-    if definition == "current":
+    if definition in ("current", "current_no_month"):
         return persons.filter(
             pl.col("person_number") == 1,
             pl.col("tos_vehicular").fill_null(1) == 1,
@@ -75,7 +105,7 @@ def analysis_frame(persons, definition):
             pl.col("data_year") == 2024, traffic,
             pl.col("tos_vehicular") == 1, pl.col("passenger") == 0,
         )
-    if definition == "d":
+    if definition == "d" or definition.startswith("e"):
         return persons.filter(traffic)
     # b1/b2: stop attributes from person #1, race flags from everyone
     flags = persons.group_by("doj_record_id").agg(
@@ -99,7 +129,8 @@ def comparison_frame(df, definition, code):
 
 
 def lump(s, min_n, max_levels):
-    counts = s.value_counts(sort=True).head(max_levels)
+    # break ties by name so the cap does not depend on row order
+    counts = s.value_counts().sort("count", s.name, descending=[True, False]).head(max_levels)
     keep = set(counts.filter(pl.col("count") >= min_n)[s.name])
     return s.map_elements(lambda v: v if v in keep else "_other", return_dtype=pl.String)
 
@@ -114,17 +145,17 @@ def drop_separated(df, factors):
             return df
 
 
-def fit_one(df, fe, cluster=False):
-    df = drop_separated(df, ["data_year", fe])
+def fit_one(df, fe, cluster=False, month=True):
+    factors = ["data_year", fe] + (["month"] if month else [])
+    df = drop_separated(df, factors)
     if df["dark"].n_unique() < 2:
         raise ValueError("no light/dark variation after dropping separated levels")
     rhs = f"dark + cr(stop_minute, df={SPLINE_DF}, constraints='center')"
-    if df["data_year"].n_unique() > 1:
-        rhs += " + C(data_year)"
-    if df[fe].n_unique() > 1:
-        rhs += f" + C({fe})"
+    for f in factors:
+        if df[f].n_unique() > 1:
+            rhs += f" + C({f})"
     pdf = pd.DataFrame({
-        c: df[c].to_numpy() for c in ["minority", "dark", "stop_minute", "data_year", fe]
+        c: df[c].to_numpy() for c in ["minority", "dark", "stop_minute", *factors]
     })
     pdf["dark"] = pdf["dark"].astype(int)
     with warnings.catch_warnings():
@@ -185,9 +216,8 @@ def main():
     persons = pl.read_parquet(args.input)
     if args.years:
         persons = persons.filter(pl.col("data_year").is_in(args.years))
-    lighting = persons.filter(pl.col("stop_night_visible"))["doj_record_id"].n_unique()
-    print(f"dropping {lighting:,} stops with a night-visible (lighting) violation")
-    sample = analysis_frame(persons.filter(~pl.col("stop_night_visible")), args.definition)
+    sample = analysis_frame(stop_universe(persons, args.definition), args.definition).with_columns(
+        pl.col("date").dt.month().alias("month"))
     print(f"definition {args.definition}: {len(sample):,} rows, {sample['doj_record_id'].n_unique():,} stops")
     names = (
         sample.group_by("agency_ori", "agency_name").len()
@@ -210,7 +240,8 @@ def main():
                 row = {"agency_ori": ori, "comparison": comp, "subset": subset, **describe(g)}
                 if row["min_cell"] >= MIN_CELL:
                     try:
-                        row |= fit_one(g, "fe", cluster=args.definition in CLUSTERED)
+                        row |= fit_one(g, "fe", cluster=args.definition in CLUSTERED,
+                                       month=args.definition not in NO_MONTH)
                         if row["converged"]:
                             fitted.append(row)
                     except (np.linalg.LinAlgError, ValueError) as e:  # singular, no variation

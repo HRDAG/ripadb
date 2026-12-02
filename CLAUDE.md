@@ -311,8 +311,11 @@ involved in a single stop). Key structural differences by era:
 - `analysis/veil-of-darkness/`: driver traffic-violation stops in the
   inter-twilight window (place-level locations, twilight dropped, lighting
   violations VC §§24250-25999 + 21201(d) excluded); per-agency logit of
-  minority vs White on dark + time spline + year + place FE (top 30), and a
+  minority vs White on dark + time spline + year + month + place FE (top 30), and a
   DerSimonian-Laird statewide summary. Output `vod_by_agency.csv`.
+  Sensitivity variants (driver definition, sample, no month effects) via
+  `fit.py --definition`; `board.py` replicates the RIPA Board's 2019/2020
+  regressions against published values. Findings in `research-note.md`.
 - All scripts are idempotent; dependencies managed via `pyproject.toml` + `uv`
 
 ### Database connection
